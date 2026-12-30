@@ -46,6 +46,7 @@ jobs:
             -std=gnu++14
             -mkernel -fapple-kext -fno-rtti -fno-exceptions -fno-builtin -fno-common
             -fno-strict-aliasing -fno-non-call-exceptions -fno-asynchronous-unwind-tables
+            -fno-c++-static-destructors
             -nostdinc -nostdinc++
             -I MacKernelSDK/Headers
             -I Lilu.kext/Contents/Resources
@@ -64,7 +65,7 @@ jobs:
           set -euo pipefail
           LD64=$(command -v ld64.lld || find /usr -name ld64.lld 2>/dev/null | head -n 1)
           echo "ld64=${LD64}" | tee build/cross_link.log
-          "$LD64" -arch x86_64 -platform_version macos 10.8 10.8 -bundle -undefined dynamic_lookup \
+          "$LD64" -arch x86_64 -platform_version macos 12.0 12.0 -bundle -undefined dynamic_lookup -fixup_chains \
             -o build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor \
             build/obj/*.o -L MacKernelSDK/Library/x86_64 -lkmod 2>&1 | tee -a build/cross_link.log
           python3 - <<'PY' 2>&1 | tee -a build/cross_link.log
@@ -84,6 +85,11 @@ jobs:
           llvm-readobj --file-headers build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor | tee build/cross_readobj.log
           llvm-nm -g build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor | tee build/cross_nm.log
           grep -E 'SMCLightSensor_kern_(start|stop)' build/cross_nm.log
+          if grep -qE '___cxa_atexit|dyld_stub_binder' build/cross_nm.log; then
+            echo 'WARN: linker runtime symbols still present'
+          else
+            echo 'OK: no cxa_atexit / dyld_stub_binder symbols'
+          fi
 
       - name: Generate Info.plist and package
         run: |
