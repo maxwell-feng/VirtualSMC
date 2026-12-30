@@ -466,14 +466,14 @@ SMCLightSensor::InitResult SMCLightSensor::initCplm3218() {
 	realReadErrors = 0;
 	realErrorLogged = false;
 	SYSLOG("alsd", "real ALS active: %s id=0x%02x CMD=0x%04x IT=%uus lux_per_bit=%u calib=%u base_it=%uus",
-	       cm3218IdName(cplm3218.getChipId()), cplm3218.getChipId(), cplm3218.getActiveCmd(),
+	       als::cm3218IdName(cplm3218.getChipId()), cplm3218.getChipId(), cplm3218.getActiveCmd(),
 	       cplm3218.getActiveItUs(), cplm3218.getLuxPerBit(), cplm3218.getCalibScale(), cplm3218.getBaseItUs());
 	setProperty("ALSBackend", "CPLM3218");
 	setProperty("ALSProbeStatus", "ok");
 	setProperty("ALSDeviceName", "ALSC");
 	setProperty("ALSI2CAddress", (unsigned long long)als::kCm32181Address, 16);
 	setProperty("ALSHardwareID", (unsigned long long)cplm3218.getChipId(), 8);
-	setProperty("ALSChipName", cm3218IdName(cplm3218.getChipId()));
+	setProperty("ALSChipName", als::cm3218IdName(cplm3218.getChipId()));
 	setProperty("ALSCmd", (unsigned long long)cplm3218.getActiveCmd(), 16);
 	setProperty("ALSIntegrationTimeUs", (unsigned long long)cplm3218.getActiveItUs(), 32);
 	setProperty("ALSLuxPerBit", (unsigned long long)cplm3218.getLuxPerBit(), 32);
@@ -532,14 +532,14 @@ SMCLightSensor::InitResult SMCLightSensor::initStk3311() {
 	realReadErrors = 0;
 	realErrorLogged = false;
 	SYSLOG("alsd", "real ALS active: %s id=0x%02x STATE=0x%02x ALSCTRL=0x%02x gain_idx=%u it_idx=%u",
-	       stk3310IdName(stk3310.getChipId()), stk3310.getChipId(), stk3310.getState(),
+	       als::stk3310IdName(stk3310.getChipId()), stk3310.getChipId(), stk3310.getState(),
 	       stk3310.getAlsCtrl(), stk3310.getGainIdx(), stk3310.getItIdx());
 	setProperty("ALSBackend", "STK3311");
 	setProperty("ALSProbeStatus", "ok");
 	setProperty("ALSDeviceName", "ALSS");
 	setProperty("ALSI2CAddress", (unsigned long long)als::kStk3310Address, 16);
 	setProperty("ALSHardwareID", (unsigned long long)stk3310.getChipId(), 8);
-	setProperty("ALSChipName", stk3310IdName(stk3310.getChipId()));
+	setProperty("ALSChipName", als::stk3310IdName(stk3310.getChipId()));
 	setProperty("ALSState", (unsigned long long)stk3310.getState(), 8);
 	setProperty("ALSAlsCtrl", (unsigned long long)stk3310.getAlsCtrl(), 8);
 	setProperty("ALSGainIdx", (unsigned long long)stk3310.getGainIdx(), 8);
