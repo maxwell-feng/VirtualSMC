@@ -59,16 +59,29 @@ jobs:
           clang++ "${FLAGS[@]}" -c Sensors/SMCLightSensor/AmbientLightValue.cpp -o build/obj/AmbientLightValue.o
           file build/obj/*.o
 
-      - name: Link kext executable
+      - name: Link as Mach-O bundle and set MH_KEXT_BUNDLE (0xB)
         run: |
           set -euo pipefail
-          ls -l /usr/bin/ld64.lld /usr/lib/llvm-*/bin/ld64.lld 2>/dev/null || true
-          clang++ -target x86_64-apple-macosx10.8 -fuse-ld=lld -nostdlib \
-            -Wl,-kext -Wl,-static -Wl,-undefined,dynamic_lookup -Wl,-adhoc_codesign \
+          LD64=$(command -v ld64.lld || find /usr -name ld64.lld 2>/dev/null | head -n 1)
+          echo "ld64=${LD64}" | tee build/cross_link.log
+          "$LD64" -arch x86_64 -platform_version macos 10.8 10.8 -bundle -undefined dynamic_lookup \
             -o build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor \
-            build/obj/*.o -L MacKernelSDK/Library/x86_64 -lkmod \
-            2>&1 | tee build/cross_link.log
+            build/obj/*.o -L MacKernelSDK/Library/x86_64 -lkmod 2>&1 | tee -a build/cross_link.log
+          python3 - <<'PY' 2>&1 | tee -a build/cross_link.log
+          import struct
+          p = 'build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor'
+          b = bytearray(open(p, 'rb').read())
+          magic, cpu, sub, ft, ncmds, sizeofcmds, flags = struct.unpack('<IiiIIII', b[:28])
+          assert magic == 0xfeedfacf, hex(magic)
+          assert ft == 8, ('expected MH_BUNDLE (8), got', ft)
+          b[12:16] = struct.pack('<I', 11)  # MH_KEXT_BUNDLE
+          flags &= ~0x200000               # clear MH_PIE if set
+          b[24:28] = struct.pack('<I', flags)
+          open(p, 'wb').write(b)
+          print('patched filetype 8 -> 11 (MH_KEXT_BUNDLE), flags=0x%x' % flags)
+          PY
           file build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor | tee -a build/cross_link.log
+          llvm-readobj --file-headers build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor | tee build/cross_readobj.log
           llvm-nm -g build/cross/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor | tee build/cross_nm.log
           grep -E 'SMCLightSensor_kern_(start|stop)' build/cross_nm.log
 
@@ -99,4 +112,5 @@ jobs:
             dist/SHA256SUMS-ubuntu-cross.txt
             dist/SMCLightSensor-Info-ubuntu-cross.plist
             build/cross_link.log
+            build/cross_readobj.log
             build/cross_nm.log
