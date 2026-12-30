@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     name: Build SMCBatteryManager (Release x86_64)
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     env:
       PROJECT_TYPE: KEXT
       JOB_TYPE: BUILD
