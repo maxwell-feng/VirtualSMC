@@ -11,8 +11,15 @@ permissions:
 
 jobs:
   build:
-    name: Build SMCLightSensor (Release x86_64)
-    runs-on: macos-15-intel
+    name: Build SMCLightSensor (Release x86_64, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-15-intel
+          - macos-13
+          - macos-14
+    runs-on: ${{ matrix.os }}
     env:
       PROJECT_TYPE: KEXT
       JOB_TYPE: BUILD
@@ -52,7 +59,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: hi10max-als-kext
+          name: hi10max-als-kext-${{ matrix.os }}
           path:
             dist/SMCLightSensor.kext.zip
             dist/SHA256SUMS.txt
