@@ -242,7 +242,7 @@ public:
 			return false;
 		}
 		uint8_t ident[2] = {0, 0};
-		BusResult br = bus.writeRead(bus.ctx, address, kRegId, 1, ident, 2);
+		BusResult br = readRegs(kRegId, ident, 2);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -335,7 +335,7 @@ public:
 			}
 		}
 		uint8_t readback[2] = {0, 0};
-		BusResult br = bus.writeRead(bus.ctx, address, kRegCmd, 1, readback, 2);
+		BusResult br = readRegs(kRegCmd, readback, 2);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -359,7 +359,7 @@ public:
 			return false;
 		}
 		uint8_t data[2] = {0, 0};
-		BusResult br = bus.writeRead(bus.ctx, address, kRegAls, 1, data, 2);
+		BusResult br = readRegs(kRegAls, data, 2);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -380,6 +380,11 @@ private:
 	static constexpr uint8_t kRegCmd = 0x00;
 	static constexpr uint8_t kRegAls = 0x04;
 	static constexpr uint8_t kRegId = 0x07;
+
+	BusResult readRegs(uint8_t reg, uint8_t *buf, uint16_t len) {
+		uint8_t cmd = reg;
+		return bus.writeRead(bus.ctx, address, &cmd, 1, buf, len);
+	}
 
 	I2CBus bus {};
 	uint8_t address {kCm32181Address};
@@ -506,7 +511,7 @@ public:
 			return false;
 		}
 		uint8_t ident = 0;
-		BusResult br = bus.writeRead(bus.ctx, address, kRegId, 1, &ident, 1);
+		BusResult br = readRegs(kRegId, &ident, 1);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -530,7 +535,7 @@ public:
 			return false;
 		}
 		uint8_t oldState = 0;
-		BusResult br = bus.writeRead(bus.ctx, address, kRegState, 1, &oldState, 1);
+		BusResult br = readRegs(kRegState, &oldState, 1);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -543,7 +548,7 @@ public:
 			return false;
 		}
 		uint8_t readback = 0;
-		br = bus.writeRead(bus.ctx, address, kRegState, 1, &readback, 1);
+		br = readRegs(kRegState, &readback, 1);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -554,7 +559,7 @@ public:
 			return false;
 		}
 		uint8_t ctrl = 0;
-		br = bus.writeRead(bus.ctx, address, kRegAlsCtrl, 1, &ctrl, 1);
+		br = readRegs(kRegAlsCtrl, &ctrl, 1);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -572,7 +577,7 @@ public:
 			return false;
 		}
 		uint8_t data[2] = {0, 0};
-		BusResult br = bus.writeRead(bus.ctx, address, kRegAlsData, 1, data, 2);
+		BusResult br = readRegs(kRegAlsData, data, 2);
 		if (br != BusResult::Ok) {
 			lastStatus = statusFromBus(br, Status::ReadFailed);
 			return false;
@@ -594,6 +599,11 @@ private:
 	static constexpr uint8_t kRegAlsCtrl = 0x02;
 	static constexpr uint8_t kRegAlsData = 0x13;
 	static constexpr uint8_t kRegId = 0x3E;
+
+	BusResult readRegs(uint8_t reg, uint8_t *buf, uint16_t len) {
+		uint8_t cmd = reg;
+		return bus.writeRead(bus.ctx, address, &cmd, 1, buf, len);
+	}
 
 	I2CBus bus {};
 	uint8_t address {kStk3310Address};

@@ -1,16 +1,16 @@
-//
-//  als_regs_test.cpp
-//  Host-side unit tests for Sensors/SMCLightSensor/ALSRegs.hpp
-//
-//  Includes mock I2C devices for CM3218 / STK3311 and fixture-based lux
-//  checks shared with the local reference test.
-//
-//  Build (CI):
-//    g++ -std=c++17 -Wall -Wextra -Werror -O2 \
-//        -I Sensors/SMCLightSensor \
-//        -DALS_TEST_FIXTURE_DIR=\"$PWD/Sensors/SMCLightSensor/tests\" \
-//        Sensors/SMCLightSensor/tests/als_regs_test.cpp -o /tmp/als_regs_test
-//
+/*
+ * als_regs_test.cpp
+ * Host-side unit tests for Sensors/SMCLightSensor/ALSRegs.hpp
+ *
+ * Includes mock I2C devices for CM3218 / STK3311 and fixture-based lux
+ * checks shared with the local reference test.
+ *
+ * Build (CI):
+ *   g++ -std=c++17 -Wall -Wextra -Werror -O2
+ *       -I Sensors/SMCLightSensor
+ *       -DALS_TEST_FIXTURE_DIR='"/abs/path/to/tests"'
+ *       Sensors/SMCLightSensor/tests/als_regs_test.cpp -o /tmp/als_regs_test
+ */
 
 #include "ALSRegs.hpp"
 
