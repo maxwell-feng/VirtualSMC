@@ -28,11 +28,13 @@ jobs:
           repository: acidanthera/MacKernelSDK
           path: MacKernelSDK
 
+      - name: CI Bootstrap
+        run: |
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/master/ci-bootstrap.sh) && eval "$src" || exit 1
+
       - name: Lilu Bootstrap
         run: |
-          set -euo pipefail
-          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh)
-          eval "$src"
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh) && eval "$src" || exit 1
 
       - name: Build SMCBatteryManager (Release, x86_64)
         run: |
