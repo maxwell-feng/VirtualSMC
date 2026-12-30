@@ -1,0 +1,62 @@
+name: Hi10Max ALS Build
+
+on:
+  push:
+    branches:
+      - hi10max-als-real
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build SMCLightSensor (Release x86_64)
+    runs-on: macos-15-intel
+    env:
+      PROJECT_TYPE: KEXT
+      JOB_TYPE: BUILD
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          path: MacKernelSDK
+
+      - name: Lilu Bootstrap
+        run: |
+          set -euo pipefail
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh)
+          eval "$src"
+
+      - name: Build SMCLightSensor (Release, x86_64)
+        run: |
+          set -euo pipefail
+          xcodebuild -jobs 1 -target SMCLightSensor -configuration Release -arch x86_64 \
+            2>&1 | tee build_smclightsensor.log
+          echo '--- build outputs ---'
+          ls -la build/Release | tee build_outputs.txt
+          test -d build/Release/SMCLightSensor.kext
+
+      - name: Package artifact and record hashes
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent build/Release/SMCLightSensor.kext dist/SMCLightSensor.kext.zip
+          shasum -a 256 dist/SMCLightSensor.kext.zip build/Release/SMCLightSensor.kext/Contents/MacOS/SMCLightSensor \
+            | tee dist/SHA256SUMS.txt
+          plutil -p build/Release/SMCLightSensor.kext/Contents/Info.plist | tee dist/SMCLightSensor-Info.plist.txt
+          plutil -p build/Release/VirtualSMC.kext/Contents/Info.plist > dist/VirtualSMC-Info.plist.txt || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi10max-als-kext
+          path:
+            dist/SMCLightSensor.kext.zip
+            dist/SHA256SUMS.txt
+            dist/SMCLightSensor-Info.plist.txt
+            dist/VirtualSMC-Info.plist.txt
+            build_smclightsensor.log
+            build_outputs.txt
