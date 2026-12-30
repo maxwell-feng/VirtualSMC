@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     name: Build SMCBatteryManager (Release x86_64)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       PROJECT_TYPE: KEXT
       JOB_TYPE: BUILD
@@ -28,10 +28,9 @@ jobs:
           repository: acidanthera/MacKernelSDK
           path: MacKernelSDK
 
-      - name: CI Bootstrap
-        run: |
-          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/master/ci-bootstrap.sh) && eval "$src" || exit 1
-
+      # NOTE: do NOT run the ocbuild CI Bootstrap here; on macos-15-intel it sets
+      # DEVELOPER_DIR to a non-existent Xcode path and the Lilu bootstrap fails.
+      # The Lilu bootstrap alone is the proven configuration for this runner.
       - name: Lilu Bootstrap
         run: |
           src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh) && eval "$src" || exit 1
