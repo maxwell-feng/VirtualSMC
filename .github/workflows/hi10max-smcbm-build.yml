@@ -55,15 +55,10 @@ jobs:
             | tee dist/SHA256SUMS.txt
           plutil -p build/Release/SMCBatteryManager.kext/Contents/Info.plist | tee dist/SMCBatteryManager-Info.plist.txt
           file build/Release/SMCBatteryManager.kext/Contents/MacOS/SMCBatteryManager | tee dist/SMCBatteryManager-file.txt
+          cp build_smcbm.log build_outputs.txt dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: hi10max-smcbm-kext
-          path:
-            dist/SMCBatteryManager.kext.zip
-            dist/SHA256SUMS.txt
-            dist/SMCBatteryManager-Info.plist.txt
-            dist/SMCBatteryManager-file.txt
-            build_smcbm.log
-            build_outputs.txt
+          path: dist/
