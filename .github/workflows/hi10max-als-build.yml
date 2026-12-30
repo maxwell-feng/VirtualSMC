@@ -17,8 +17,8 @@ jobs:
       matrix:
         os:
           - macos-15-intel
+          - macos-15
           - macos-13
-          - macos-14
     runs-on: ${{ matrix.os }}
     env:
       PROJECT_TYPE: KEXT
