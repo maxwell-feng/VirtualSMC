@@ -1,0 +1,68 @@
+name: Hi10Max SMCBatteryManager Build
+
+on:
+  push:
+    branches:
+      - hi10max-smcbm-ci
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build SMCBatteryManager (Release x86_64)
+    runs-on: macos-15-intel
+    env:
+      PROJECT_TYPE: KEXT
+      JOB_TYPE: BUILD
+    steps:
+      # Build the P2 battery fix commit (fix/hi10max-battery-full) even though
+      # this workflow itself lives on the separate hi10max-smcbm-ci branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/hi10max-battery-full
+
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          path: MacKernelSDK
+
+      - name: Lilu Bootstrap
+        run: |
+          set -euo pipefail
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh)
+          eval "$src"
+
+      - name: Build SMCBatteryManager (Release, x86_64)
+        run: |
+          set -euo pipefail
+          xcodebuild -jobs 1 -target SMCBatteryManager -configuration Release -arch x86_64 \
+            2>&1 | tee build_smcbm.log
+          echo '--- build outputs ---'
+          ls -la build/Release | tee build_outputs.txt
+          test -d build/Release/SMCBatteryManager.kext
+
+      - name: Package artifact and record hashes
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent build/Release/SMCBatteryManager.kext dist/SMCBatteryManager.kext.zip
+          shasum -a 256 dist/SMCBatteryManager.kext.zip \
+            build/Release/SMCBatteryManager.kext/Contents/MacOS/SMCBatteryManager \
+            build/Release/SMCBatteryManager.kext/Contents/Info.plist \
+            | tee dist/SHA256SUMS.txt
+          plutil -p build/Release/SMCBatteryManager.kext/Contents/Info.plist | tee dist/SMCBatteryManager-Info.plist.txt
+          file build/Release/SMCBatteryManager.kext/Contents/MacOS/SMCBatteryManager | tee dist/SMCBatteryManager-file.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi10max-smcbm-kext
+          path:
+            dist/SMCBatteryManager.kext.zip
+            dist/SHA256SUMS.txt
+            dist/SMCBatteryManager-Info.plist.txt
+            dist/SMCBatteryManager-file.txt
+            build_smcbm.log
+            build_outputs.txt
