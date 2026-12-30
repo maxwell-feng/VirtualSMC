@@ -1,0 +1,75 @@
+name: Hi10Max ALS Tests
+
+on:
+  push:
+    branches:
+      - hi10max-als-real
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  logic-tests:
+    name: Logic tests (mock I2C + fixtures)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile and run C++ tests (128-bit math path)
+        run: |
+          set -euo pipefail
+          mkdir -p build/tests
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+            -I Sensors/SMCLightSensor \
+            -DALS_TEST_FIXTURE_DIR="\"$PWD/Sensors/SMCLightSensor/tests\"" \
+            Sensors/SMCLightSensor/tests/als_regs_test.cpp \
+            -o build/tests/als_regs_test
+          for i in 1 2 3; do ./build/tests/als_regs_test; done | tee build/tests/als_regs_test.log
+
+      - name: Compile and run C++ tests (portable 64-bit math path)
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -DALS_FORCE_PORTABLE_MATH \
+            -I Sensors/SMCLightSensor \
+            -DALS_TEST_FIXTURE_DIR="\"$PWD/Sensors/SMCLightSensor/tests\"" \
+            Sensors/SMCLightSensor/tests/als_regs_test.cpp \
+            -o build/tests/als_regs_test_portable
+          for i in 1 2 3; do ./build/tests/als_regs_test_portable; done | tee build/tests/als_regs_test_portable.log
+
+      - name: Run Node reference tests
+        run: node Sensors/SMCLightSensor/tests/als_reference_test.mjs 3 | tee build/tests/als_reference_test.log
+
+      - name: Upload test logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi10max-als-test-logs
+          path: build/tests/*.log
+
+  ssdt:
+    name: Compile SSDTs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install iasl
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y acpica-tools
+
+      - name: Compile SSDTs
+        run: |
+          set -euo pipefail
+          mkdir -p build/acpi
+          iasl -p build/acpi/SSDT-ALS-CPLM acpi/SSDT-ALS-CPLM.dsl
+          iasl -p build/acpi/SSDT-ALS-STK acpi/SSDT-ALS-STK.dsl
+          ls -l build/acpi
+          sha256sum build/acpi/*.aml | tee build/acpi/sha256sums.txt
+
+      - name: Upload SSDTs
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi10max-als-ssdt
+          path: |
+            build/acpi/*.aml
+            build/acpi/sha256sums.txt

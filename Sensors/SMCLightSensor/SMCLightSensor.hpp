@@ -16,6 +16,10 @@
 #include <IOKit/IOTimerEventSource.h>
 
 #include "AmbientLightValue.hpp"
+#include "ALSRegs.hpp"
+
+#include <libkern/c++/OSData.h>
+#include <libkern/c++/OSSymbol.h>
 
 class EXPORT SMCLightSensor : public IOService {
 	OSDeclareDefaultStructors(SMCLightSensor)
@@ -135,6 +139,67 @@ class EXPORT SMCLightSensor : public IOService {
 	 *  Supported ALS bits
 	 */
 	ALSForceBits forceBits;
+
+	/**
+	 *  Real I2C ALS backend state (Hi10 Max CPLM3218 / STK3311)
+	 */
+	enum class RealBackend : uint8_t {
+		None = 0,
+		CPLM3218,
+		STK3311,
+	};
+
+	enum class InitResult : uint8_t {
+		NotFound = 0,
+		Retry,
+		Failed,
+		Success,
+	};
+
+	struct NubContext {
+		IOService *nub {nullptr};
+		IOACPIPlatformDevice *acpiDevice {nullptr};
+		const OSSymbol *transferKey {nullptr};
+		als::BusResult lastBusResult {als::BusResult::Ok};
+		IOReturn lastIorReturn {kIOReturnSuccess};
+	};
+
+	/**
+	 *  Number of 1-second init attempts before falling back to ACPI _ALI
+	 */
+	static constexpr uint32_t MaxRealInitAttempts {15};
+
+	/**
+	 *  Consecutive failed real sensor reads before marking the SMC value invalid
+	 */
+	static constexpr uint32_t MaxRealReadErrors {3};
+
+	NubContext nubContext;
+	als::CM32181 cplm3218;
+	als::STK3310 stk3310;
+	RealBackend realBackend {RealBackend::None};
+	bool realSensorActive {false};
+	bool realSensorResolved {false};
+	bool cplmFailed {false};
+	bool stkFailed {false};
+	bool realErrorLogged {false};
+	uint32_t realInitAttempts {0};
+	uint32_t realReadErrors {0};
+	uint32_t diagRaw {0xFFFFFFFF};
+	uint32_t diagLux {0xFFFFFFFF};
+
+	void tryInitRealSensor();
+	InitResult initCplm3218();
+	InitResult initStk3311();
+	bool readRealSensor(uint16_t &raw, uint32_t &lux);
+	void releaseNubContext();
+	IOService *findAlsNub(const char *deviceName, const char *hidName, uint8_t address);
+	static bool osObjectEqualsString(const OSObject *obj, const char *str);
+	static bool osDataContainsString(const OSData *data, const char *token);
+	static bool extractAcpiInts(IOACPIPlatformDevice *dev, const char *name, uint64_t *values, int maxCount, int &count);
+	static als::BusResult nubWriteRead(void *ctx, uint8_t addr, const uint8_t *writeBuf, uint16_t writeLen, uint8_t *readBuf, uint16_t readLen);
+	static als::BusResult nubWrite(void *ctx, uint8_t addr, const uint8_t *data, uint16_t length);
+	static als::BusResult transferOnNub(NubContext *ctx, uint8_t addr, const uint8_t *writeBuf, uint16_t writeLen, uint8_t *readBuf, uint16_t readLen);
 
 public:
 
