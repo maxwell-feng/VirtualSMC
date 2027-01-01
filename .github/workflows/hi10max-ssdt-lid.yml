@@ -1,0 +1,30 @@
+name: Hi10Max SSDT-LID Build
+
+on:
+  push:
+    branches:
+      - hi10max-ssdt-lid
+    paths:
+      - 'tools/hi10max/SSDT-LID.dsl'
+      - '.github/workflows/hi10max-ssdt-lid.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build SSDT-LID.aml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install acpica-tools
+        run: sudo apt-get update && sudo apt-get install -y acpica-tools
+      - name: Compile SSDT-LID.dsl
+        run: |
+          cd tools/hi10max
+          iasl -p SSDT-LID SSDT-LID.dsl
+          ls -l SSDT-LID.aml
+          shasum -a 256 SSDT-LID.aml
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi10max-ssdt-lid
+          path: tools/hi10max/SSDT-LID.aml
